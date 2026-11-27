@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kolapact-verify"
+version = "0.1.0"
+description = "Check KolaPact's signed records offline"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42"]
+keywords = ["confidential computing", "audit", "receipts", "verification", "kolapact"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security :: Cryptography",
+]
+
+[project.urls]
+Homepage = "https://kolapact.com"
+
+[project.scripts]
+kolapact-verify = "kolapact_verify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
