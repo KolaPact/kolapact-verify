@@ -1,6 +1,6 @@
 # kolapact-verify
 
-kolapact-verify checks the records KolaPact keeps of every job, offline and without asking KolaPact anything.
+kolapact-verify checks the records KolaPact keeps of every job. It runs on your own computer, and the only thing it ever asks KolaPact for is the list of keys KolaPact publishes.
 
 A records officer at an organisation that uses [KolaPact](https://kolapact.com) can export a signed entry for every job its people sent. Each entry holds the member's seat, the order, the registration of the verified machine that served it, what that machine delivered and the receipt KolaPact signed. An auditor, a regulator or the organisation's own compliance team can check those entries on any computer without trusting KolaPact or the provider and without seeing any content.
 
@@ -34,15 +34,22 @@ kolapact-verify needs Python 3.10 or later and installs with pip from a clone of
 
 ## Use
 
-To check every entry a records officer exported to a folder, pass KolaPact's public key and each admin key that may have signed seats. Your organisation's devices already pin both.
+A records officer's export holds one `.entry.json` and one `.copy.json` for each job, and a `keys.json` with the organisation's name, KolaPact's public key and every key the organisation's admins have held. To check the whole folder:
+
+    kolapact-verify entries ./export
+
+    checking for cityhall with platform key 66be7e33...c473a
+    the platform key is one KolaPact publishes at https://kolapact.com/.well-known/kolapact-keys.json
+    c6e2414660cb2873de4d17c70ffa2a18  ok  copy matches
+    1 of 1 entries passed
+
+The keys in `keys.json` come from the organisation that handed the folder over, so the tool also compares KolaPact's key with the ones KolaPact publishes. That comparison is the only time it goes online. If the key isn't on the published list the run fails, and if the list can't be reached the tool says so and carries on. To check fully offline, pass `--offline` and compare the printed key with the published one yourself.
+
+You can also give the keys on the command line in place of `keys.json`:
 
     kolapact-verify entries ./export \
       --platform-key <KolaPact's public key> \
       --admin-key <an admin's public key> --admin-key <another admin's public key>
-
-    0f1e2d3c4b5a69788796a5b4c3d2e1f0  ok  copy matches
-    8a7b6c5d4e3f20112233445566778899  ok  copy matches
-    2 of 2 entries passed
 
 A copy that was sealed again to a new records key no longer matches its receipt, since that's what sealing it again does. If your copies were sealed again, pass `--resealed` and the tool reports them without failing them. `--json` prints the results for other tools to read.
 
@@ -50,7 +57,7 @@ To check a single signed record against the key and the purpose it was signed fo
 
     kolapact-verify record receipt.json --key <KolaPact's public key> --purpose receipt
 
-It exits with 0 when everything passes and 1 when anything fails.
+It exits with 0 when everything passes, 1 when anything fails and 2 when it has nothing to check.
 
 ## Tests
 

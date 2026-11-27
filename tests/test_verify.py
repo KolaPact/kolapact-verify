@@ -8,7 +8,9 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-from kolapact_verify import canonical, cli, records
+from unittest import mock
+
+from kolapact_verify import canonical, cli, published, records
 
 
 def keypair():
@@ -41,7 +43,7 @@ class Parties:
                  "expires": 1_800_000_000, "compliance": records_key, "request": request}
         registration = {"node": node, "build": "open-model-1", "measurement": measurement,
                         "exchange": "55" * 32, "signing": self.node_key,
-                        "evidence": {"kind": "trustee", "token": "x.y.z"}}
+                        "evidence": {"kind": "sample", "token": "sample"}}
         delivery = {"order": order["id"], "request": request, "answer": answer, "node": node,
                     "measurement": measurement, "records": copy_digest}
         receipt = {"order": order["id"], "request": request, "answer": answer, "node": node,
@@ -132,13 +134,30 @@ class Command(unittest.TestCase):
                 entry, copy_bytes = p.entry()
                 Path(d, f"{name}.entry.json").write_bytes(canonical.dumps(entry))
                 Path(d, f"{name}.copy.json").write_bytes(copy_bytes)
-            args = ["entries", d, "--platform-key", p.platform_key, "--admin-key", p.admin_key]
+            args = ["entries", d, "--platform-key", p.platform_key, "--admin-key", p.admin_key, "--offline"]
             self.assertEqual(cli.main(args), 0)
             Path(d, "b.copy.json").write_bytes(b'{"changed":true}')
             self.assertEqual(cli.main(args), 1)
             self.assertEqual(cli.main(args + ["--resealed"]), 0)
             Path(d, "c.entry.json").write_bytes(json.dumps(entry, indent=2).encode())
             self.assertEqual(cli.main(args + ["--resealed"]), 1, "an entry that isn't canonical fails")
+
+    def test_the_exports_keys_file_and_the_published_platform_keys(self):
+        p = Parties()
+        with tempfile.TemporaryDirectory() as d:
+            entry, copy_bytes = p.entry()
+            Path(d, "a.entry.json").write_bytes(canonical.dumps(entry))
+            keys = {"org": "harbour", "platform_key": p.platform_key, "admin_keys": [p.admin_key]}
+            Path(d, "keys.json").write_bytes(canonical.dumps(keys))
+            with mock.patch.object(published, "platform_keys", return_value=[p.platform_key]):
+                self.assertEqual(cli.main(["entries", d]), 0, "keys.json is enough, and the key is published")
+            with mock.patch.object(published, "platform_keys", return_value=["ab" * 32]):
+                self.assertEqual(cli.main(["entries", d]), 1, "a key KolaPact doesn't publish fails")
+                self.assertEqual(cli.main(["entries", d, "--offline"]), 0)
+            with mock.patch.object(published, "platform_keys", side_effect=published.Unavailable("no network")):
+                self.assertEqual(cli.main(["entries", d]), 0, "a comparison that couldn't be made fails nothing")
+            Path(d, "keys.json").unlink()
+            self.assertEqual(cli.main(["entries", d, "--offline"]), 2, "no keys at all")
 
     def test_one_record(self):
         p = Parties()

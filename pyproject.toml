@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kolapact-verify"
-version = "0.1.0"
-description = "Check KolaPact's signed records offline"
+version = "0.2.0"
+description = "Check KolaPact's signed records on your own computer"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
