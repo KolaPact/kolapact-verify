@@ -15,7 +15,7 @@ class Unavailable(Exception):
 
 
 def platform_keys(url: str = URL, timeout: float = 10) -> list[str]:
-    request = urllib.request.Request(url, headers={"User-Agent": f"kolapact-verify/{__version__} (+https://github.com/Dex947/kolapact-verify)"})
+    request = urllib.request.Request(url, headers={"User-Agent": f"kolapact-verify/{__version__} (+https://github.com/KolaPact/kolapact-verify)"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             document = json.loads(response.read(64 * 1024))
